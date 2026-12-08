@@ -198,13 +198,14 @@ static int32_t retune432_command(effect_handle_t self,
 
     switch (cmdCode) {
     case EFFECT_CMD_INIT:
-        if (replySize && *replySize >= sizeof(int32_t))
-            *(int32_t *)pReplyData = EFFECT_OK;
+        if (!pReplyData || !replySize || *replySize < sizeof(int32_t))
+            return EFFECT_ERROR_INVALID_PARAM;
+        *(int32_t *)pReplyData = EFFECT_OK;
         ctx->state = STATE_IDLE;
         return EFFECT_OK;
 
     case EFFECT_CMD_SET_CONFIG: {
-        if (cmdSize < sizeof(effect_config_t))
+        if (!pCmdData || cmdSize < sizeof(effect_config_t))
             return EFFECT_ERROR_INVALID_PARAM;
         effect_config_t *cfg = (effect_config_t *)pCmdData;
         ctx->sample_rate = cfg->inputCfg.samplingRate;
@@ -243,17 +244,19 @@ static int32_t retune432_command(effect_handle_t self,
 
     case EFFECT_CMD_ENABLE:
         if (ctx->state < STATE_CONFIGURED) return EFFECT_ERROR;
+        if (!pReplyData || !replySize || *replySize < sizeof(int32_t))
+            return EFFECT_ERROR_INVALID_PARAM;
         ctx->state = STATE_ACTIVE;
         ALOGI("enabled (session %d)", ctx->session_id);
-        if (replySize && *replySize >= sizeof(int32_t))
-            *(int32_t *)pReplyData = EFFECT_OK;
+        *(int32_t *)pReplyData = EFFECT_OK;
         return EFFECT_OK;
 
     case EFFECT_CMD_DISABLE:
+        if (!pReplyData || !replySize || *replySize < sizeof(int32_t))
+            return EFFECT_ERROR_INVALID_PARAM;
         ctx->state = STATE_CONFIGURED;
         ALOGI("disabled (session %d)", ctx->session_id);
-        if (replySize && *replySize >= sizeof(int32_t))
-            *(int32_t *)pReplyData = EFFECT_OK;
+        *(int32_t *)pReplyData = EFFECT_OK;
         return EFFECT_OK;
 
     case EFFECT_CMD_SET_VOLUME:
@@ -266,7 +269,7 @@ static int32_t retune432_command(effect_handle_t self,
         return EFFECT_OK;
 
     case EFFECT_CMD_OFFLOAD:
-        if (replySize && *replySize >= sizeof(int32_t))
+        if (pReplyData && replySize && *replySize >= sizeof(int32_t))
             *(int32_t *)pReplyData = EFFECT_ERROR_NOT_IMPLEMENTED;
         return EFFECT_OK;
 
