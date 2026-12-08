@@ -1,0 +1,6 @@
+id=retune432
+name=Retune 432
+version=v1.0.0
+versionCode=1
+author=retune432
+description=System-wide 432 Hz audio retune — all outputs (speaker, BT, USB, aux)

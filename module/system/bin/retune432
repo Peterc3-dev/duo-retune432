@@ -1,0 +1,55 @@
+#!/system/bin/sh
+# retune432 — CLI control for the system-wide 432 Hz audio retune
+#
+# Usage:
+#   retune432 status        Show current state
+#   retune432 on            Enable the effect
+#   retune432 off           Disable (passthrough)
+#   retune432 set <hz>      Set A reference (400-480, default 432)
+
+PROP_ENABLED="persist.vendor.retune432.enabled"
+PROP_A_HZ="persist.vendor.retune432.a_hz"
+
+case "${1:-status}" in
+    status)
+        ENABLED=$(getprop "$PROP_ENABLED")
+        A_HZ=$(getprop "$PROP_A_HZ")
+        OFFLOAD=$(getprop audio.offload.disable)
+        echo "retune432"
+        echo "  enabled:  ${ENABLED:-1}"
+        echo "  A ref:    ${A_HZ:-432} Hz"
+        echo "  offload:  ${OFFLOAD:+disabled}${OFFLOAD:-enabled}"
+
+        # Check if the effect is loaded
+        LOADED=$(dumpsys media.audio_flinger 2>/dev/null | grep -c "retune432" || true)
+        if [ "$LOADED" -gt 0 ]; then
+            echo "  loaded:   yes ($LOADED instances)"
+        else
+            echo "  loaded:   no (reboot needed?)"
+        fi
+        ;;
+    on)
+        setprop "$PROP_ENABLED" 1
+        echo "retune432: enabled"
+        ;;
+    off)
+        setprop "$PROP_ENABLED" 0
+        echo "retune432: disabled (passthrough)"
+        ;;
+    set)
+        HZ="${2:-432}"
+        # Validate range
+        if [ "$(echo "$HZ >= 400" | bc 2>/dev/null)" = "1" ] && \
+           [ "$(echo "$HZ <= 480" | bc 2>/dev/null)" = "1" ]; then
+            setprop "$PROP_A_HZ" "$HZ"
+            echo "retune432: A = $HZ Hz"
+        else
+            echo "error: A must be 400-480 Hz (got: $HZ)" >&2
+            exit 1
+        fi
+        ;;
+    *)
+        echo "Usage: retune432 {status|on|off|set <hz>}" >&2
+        exit 1
+        ;;
+esac
